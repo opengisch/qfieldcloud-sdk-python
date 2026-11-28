@@ -52,6 +52,20 @@ qfieldcloud-cli --json list-projects
 
 Check [the examples page](https://opengisch.github.io/qfieldcloud-sdk-python/examples/) in the documentation for more examples.
 
+### Shell completion
+
+`qfieldcloud-cli` supports tab completion of commands, options, and argument values (job types, roles, local directories...) in bash (version 4.4 or later), zsh, and others.
+
+To enable it, add the line matching your shell to its configuration file, then start a new shell:
+
+```shell
+# bash, in ~/.bashrc
+eval "$(_QFIELDCLOUD_CLI_COMPLETE=bash_source qfieldcloud-cli)"
+
+# zsh, in ~/.zshrc
+eval "$(_QFIELDCLOUD_CLI_COMPLETE=zsh_source qfieldcloud-cli)"
+```
+
 ## Module usage
 
 ```python
