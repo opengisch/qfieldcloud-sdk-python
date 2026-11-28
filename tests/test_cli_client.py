@@ -3,11 +3,20 @@ import unittest
 from unittest import mock
 
 import requests
+from click.shell_completion import ShellComplete
 from click.testing import CliRunner
 from requests.structures import CaseInsensitiveDict
 
 from qfieldcloud_sdk.cli import QFIELDCLOUD_DEFAULT_URL, cli
-from qfieldcloud_sdk.sdk import Client, Pagination, QfcException, QfcRequestException
+from qfieldcloud_sdk.sdk import (
+    Client,
+    JobTypes,
+    OrganizationMemberRole,
+    Pagination,
+    ProjectCollaboratorRole,
+    QfcException,
+    QfcRequestException,
+)
 
 
 class TestSDK(unittest.TestCase):
@@ -214,3 +223,91 @@ class TestCLI(unittest.TestCase):
         _, kwargs = client_cls.call_args
         self.assertIsNone(kwargs["connect_timeout"])
         self.assertIsNone(kwargs["read_timeout"])
+
+
+class TestCLIShellCompletion(unittest.TestCase):
+    def complete(self, args: list[str], incomplete: str):
+        """Returns the list of completion items for the given arguments and incomplete input."""
+        completer = ShellComplete(
+            cli, {}, "qfieldcloud-cli", "_QFIELDCLOUD_CLI_COMPLETE"
+        )
+        return completer.get_completions(args, incomplete)
+
+    def complete_values(self, args: list[str], incomplete: str):
+        """Returns a list of completion values for the given arguments and incomplete input."""
+        complete_values = []
+
+        for item in self.complete(args, incomplete):
+            complete_values.append(item.value)
+
+        return complete_values
+
+    def test_complete_commands(self):
+        self.assertEqual(
+            self.complete_values([], "members-"),
+            ["members-get", "members-add", "members-remove", "members-patch"],
+        )
+
+    def test_complete_options(self):
+        self.assertEqual(
+            self.complete_values(["job-trigger", "my_project_id", "package"], "--"),
+            ["--force", "--no-force", "--help"],
+        )
+
+    def test_complete_job_type(self):
+        self.assertEqual(
+            self.complete_values(["job-trigger", "my_project_id"], ""),
+            [job_type.value for job_type in JobTypes],
+        )
+        self.assertEqual(
+            self.complete_values(["list-jobs", "my_project_id", "--type"], "d"),
+            ["delta_apply"],
+        )
+
+    def test_complete_project_collaborator_role(self):
+        for command in ("collaborators-add", "collaborators-patch"):
+            with self.subTest(command=command):
+                self.assertEqual(
+                    self.complete_values([command, "my_project_id", "user"], ""),
+                    [role.value for role in ProjectCollaboratorRole],
+                )
+                self.assertEqual(
+                    self.complete_values([command, "my_project_id", "user"], "re"),
+                    ["reporter", "reader"],
+                )
+
+    def test_complete_organization_member_role(self):
+        for command in ("members-add", "members-patch"):
+            with self.subTest(command=command):
+                self.assertEqual(
+                    self.complete_values([command, "my_org", "user"], ""),
+                    [role.value for role in OrganizationMemberRole],
+                )
+
+    def test_complete_directories(self):
+        for args in (
+            ["download-files", "my_project_id"],
+            ["package-download", "my_project_id"],
+            ["upload-files", "my_project_id"],
+            ["get-project-seed-xlsform", "my_project_id"],
+            ["get-project-seed-json2qgis", "my_project_id"],
+        ):
+            with self.subTest(command=args[0]):
+                items = self.complete(args, "some/pa")
+                self.assertEqual(
+                    [(item.type, item.value) for item in items],
+                    [("dir", "some/pa")],
+                )
+
+    def test_completion_does_not_contact_server(self):
+        with mock.patch.dict(
+            os.environ,
+            {
+                "QFIELDCLOUD_USERNAME": "field_mapper",
+                "QFIELDCLOUD_PASSWORD": "the_super_password_of_field_mapper",
+            },
+        ):
+            with mock.patch("qfieldcloud_sdk.cli.sdk.Client") as client_cls:
+                self.complete(["list-projects"], "--")
+
+        client_cls.assert_not_called()
