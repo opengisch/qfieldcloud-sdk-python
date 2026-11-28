@@ -1,10 +1,11 @@
 import collections
 import platform
 from enum import Enum
-from typing import Any, Dict, List, Optional, Protocol, TypedDict
+from typing import Any, Callable, Dict, List, Optional, Protocol, Type, TypedDict
 
 import click
 import requests
+from click.shell_completion import CompletionItem
 
 from . import sdk
 from .utils import filesizeformat10, format_project_table, log, print_json
@@ -41,6 +42,35 @@ class ContextObject(TypedDict):
 
 class Context(Protocol):
     obj: ContextObject
+
+
+def complete_enum(
+    enum_cls: Type[Enum],
+) -> Callable[[click.Context, click.Parameter, str], List[CompletionItem]]:
+    """Build a shell completion callback suggesting the values of `enum_cls`.
+
+    Only the completion is affected, the parameter `type` still handles the value conversion and validation.
+    """
+
+    def _complete(
+        _context: click.Context, param: click.Parameter, incomplete: str
+    ) -> List[CompletionItem]:
+        members = []
+
+        for member in enum_cls:
+            if member.value.startswith(incomplete):
+                members.append(CompletionItem(member.value))
+
+        return members
+
+    return _complete
+
+
+def complete_directory(
+    _context: click.Context, param: click.Parameter, incomplete: str
+) -> List[CompletionItem]:
+    """Shell completion callback delegating to the shell's own directory completion."""
+    return [CompletionItem(incomplete, type="dir")]
 
 
 def paginated(command):
@@ -337,7 +367,7 @@ def get_project_seed(ctx: Context, project_id: str) -> None:
 
 @cli.command()
 @click.argument("project_id")
-@click.argument("destination_dir")
+@click.argument("destination_dir", shell_complete=complete_directory)
 @click.pass_context
 def get_project_seed_xlsform(
     ctx: Context,
@@ -361,7 +391,7 @@ def get_project_seed_xlsform(
 
 @cli.command()
 @click.argument("project_id")
-@click.argument("destination_dir")
+@click.argument("destination_dir", shell_complete=complete_directory)
 @click.pass_context
 def get_project_seed_json2qgis(
     ctx: Context,
@@ -528,7 +558,7 @@ def upload_project_thumbnail(
 
 @cli.command()
 @click.argument("project_id")
-@click.argument("project_path")
+@click.argument("project_path", shell_complete=complete_directory)
 @click.option(
     "--filter",
     "filter_glob",
@@ -579,7 +609,7 @@ def upload_files(
 
 @cli.command()
 @click.argument("project_id")
-@click.argument("local_dir")
+@click.argument("local_dir", shell_complete=complete_directory)
 @click.option(
     "--filter",
     "filter_glob",
@@ -752,6 +782,7 @@ def delete_file(
     "--type",
     "job_type",
     type=sdk.JobTypes,
+    shell_complete=complete_enum(sdk.JobTypes),
     help="Job type. One of package, delta_apply or process_projectfile.",
 )
 @paginated
@@ -777,7 +808,9 @@ def list_jobs(ctx: Context, project_id, job_type: Optional[sdk.JobTypes], **opts
 
 @cli.command()
 @click.argument("project_id")
-@click.argument("job_type", type=sdk.JobTypes)
+@click.argument(
+    "job_type", type=sdk.JobTypes, shell_complete=complete_enum(sdk.JobTypes)
+)
 @click.option(
     "--force/--no-force",
     default=False,
@@ -861,7 +894,7 @@ def package_latest(ctx: Context, project_id):
 
 @cli.command()
 @click.argument("project_id")
-@click.argument("local_dir")
+@click.argument("local_dir", shell_complete=complete_directory)
 @click.option(
     "--filter",
     "filter_glob",
@@ -927,7 +960,11 @@ def collaborators_get(ctx: Context, project_id: str) -> None:
 @cli.command(short_help="Add a project collaborator.")
 @click.argument("project_id")
 @click.argument("username")
-@click.argument("role", type=sdk.ProjectCollaboratorRole)
+@click.argument(
+    "role",
+    type=sdk.ProjectCollaboratorRole,
+    shell_complete=complete_enum(sdk.ProjectCollaboratorRole),
+)
 @click.pass_context
 def collaborators_add(
     ctx: Context, project_id: str, username: str, role: sdk.ProjectCollaboratorRole
@@ -960,7 +997,11 @@ def collaborators_remove(ctx: Context, project_id: str, username: str) -> None:
 @cli.command(short_help="Change project collaborator role.")
 @click.argument("project_id")
 @click.argument("username")
-@click.argument("role", type=sdk.ProjectCollaboratorRole)
+@click.argument(
+    "role",
+    type=sdk.ProjectCollaboratorRole,
+    shell_complete=complete_enum(sdk.ProjectCollaboratorRole),
+)
 @click.pass_context
 def collaborators_patch(
     ctx: Context, project_id: str, username: str, role: sdk.ProjectCollaboratorRole
@@ -996,7 +1037,11 @@ def members_get(ctx: Context, organization: str) -> None:
 @cli.command(short_help="Add an organization member.")
 @click.argument("organization")
 @click.argument("username")
-@click.argument("role", type=sdk.OrganizationMemberRole)
+@click.argument(
+    "role",
+    type=sdk.OrganizationMemberRole,
+    shell_complete=complete_enum(sdk.OrganizationMemberRole),
+)
 @click.option("--public/--no-public", "is_public")
 @click.pass_context
 def members_add(
@@ -1034,7 +1079,11 @@ def members_remove(ctx: Context, organization: str, username: str) -> None:
 @cli.command(short_help="Change organization member role.")
 @click.argument("organization")
 @click.argument("username")
-@click.argument("role", type=sdk.OrganizationMemberRole)
+@click.argument(
+    "role",
+    type=sdk.OrganizationMemberRole,
+    shell_complete=complete_enum(sdk.OrganizationMemberRole),
+)
 @click.pass_context
 def members_patch(
     ctx: Context, organization: str, username: str, role: sdk.OrganizationMemberRole
