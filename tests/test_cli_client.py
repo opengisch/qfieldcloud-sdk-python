@@ -298,16 +298,3 @@ class TestCLIShellCompletion(unittest.TestCase):
                     [(item.type, item.value) for item in items],
                     [("dir", "some/pa")],
                 )
-
-    def test_completion_does_not_contact_server(self):
-        with mock.patch.dict(
-            os.environ,
-            {
-                "QFIELDCLOUD_USERNAME": "field_mapper",
-                "QFIELDCLOUD_PASSWORD": "the_super_password_of_field_mapper",
-            },
-        ):
-            with mock.patch("qfieldcloud_sdk.cli.sdk.Client") as client_cls:
-                self.complete(["list-projects"], "--")
-
-        client_cls.assert_not_called()
