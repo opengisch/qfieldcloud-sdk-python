@@ -66,13 +66,6 @@ def complete_enum(
     return _complete
 
 
-def complete_directory(
-    _context: click.Context, param: click.Parameter, incomplete: str
-) -> List[CompletionItem]:
-    """Shell completion callback delegating to the shell's own directory completion."""
-    return [CompletionItem(incomplete, type="dir")]
-
-
 def paginated(command):
     command = click.option(
         "-o",
@@ -367,7 +360,7 @@ def get_project_seed(ctx: Context, project_id: str) -> None:
 
 @cli.command()
 @click.argument("project_id")
-@click.argument("destination_dir", shell_complete=complete_directory)
+@click.argument("destination_dir", type=click.Path(file_okay=False))
 @click.pass_context
 def get_project_seed_xlsform(
     ctx: Context,
@@ -391,7 +384,7 @@ def get_project_seed_xlsform(
 
 @cli.command()
 @click.argument("project_id")
-@click.argument("destination_dir", shell_complete=complete_directory)
+@click.argument("destination_dir", type=click.Path(file_okay=False))
 @click.pass_context
 def get_project_seed_json2qgis(
     ctx: Context,
@@ -558,7 +551,7 @@ def upload_project_thumbnail(
 
 @cli.command()
 @click.argument("project_id")
-@click.argument("project_path", shell_complete=complete_directory)
+@click.argument("project_path", type=click.Path(file_okay=False))
 @click.option(
     "--filter",
     "filter_glob",
@@ -609,7 +602,7 @@ def upload_files(
 
 @cli.command()
 @click.argument("project_id")
-@click.argument("local_dir", shell_complete=complete_directory)
+@click.argument("local_dir", type=click.Path(file_okay=False))
 @click.option(
     "--filter",
     "filter_glob",
@@ -894,7 +887,7 @@ def package_latest(ctx: Context, project_id):
 
 @cli.command()
 @click.argument("project_id")
-@click.argument("local_dir", shell_complete=complete_directory)
+@click.argument("local_dir", type=click.Path(file_okay=False))
 @click.option(
     "--filter",
     "filter_glob",
