@@ -11,7 +11,7 @@ on:
 jobs:
   code_check:
     name: Code check
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
 
       - name: Checkout repo
