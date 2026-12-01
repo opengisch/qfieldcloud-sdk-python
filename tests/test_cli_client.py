@@ -285,16 +285,40 @@ class TestCLIShellCompletion(unittest.TestCase):
                 )
 
     def test_complete_directories(self):
-        for args in (
-            ["download-files", "my_project_id"],
-            ["package-download", "my_project_id"],
-            ["upload-files", "my_project_id"],
-            ["get-project-seed-xlsform", "my_project_id"],
-            ["get-project-seed-json2qgis", "my_project_id"],
+        with self.subTest("Test download-files completes LOCAL_DIR as a directory"):
+            items = self.complete(["download-files", "my_project_id"], "some/pa")
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0].type, "dir")
+            self.assertEqual(items[0].value, "some/pa")
+
+        with self.subTest("Test package-download completes LOCAL_DIR as a directory"):
+            items = self.complete(["package-download", "my_project_id"], "some/pa")
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0].type, "dir")
+            self.assertEqual(items[0].value, "some/pa")
+
+        with self.subTest("Test upload-files completes LOCAL_DIR as a directory"):
+            items = self.complete(["upload-files", "my_project_id"], "some/pa")
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0].type, "dir")
+            self.assertEqual(items[0].value, "some/pa")
+
+        with self.subTest(
+            "Test get-project-seed-xlsform completes LOCAL_DIR as a directory"
         ):
-            with self.subTest(command=args[0]):
-                items = self.complete(args, "some/pa")
-                self.assertEqual(
-                    [(item.type, item.value) for item in items],
-                    [("dir", "some/pa")],
-                )
+            items = self.complete(
+                ["get-project-seed-xlsform", "my_project_id"], "some/pa"
+            )
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0].type, "dir")
+            self.assertEqual(items[0].value, "some/pa")
+
+        with self.subTest(
+            "Test get-project-seed-json2qgis completes LOCAL_DIR as a directory"
+        ):
+            items = self.complete(
+                ["get-project-seed-json2qgis", "my_project_id"], "some/pa"
+            )
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0].type, "dir")
+            self.assertEqual(items[0].value, "some/pa")
