@@ -3,11 +3,20 @@ import unittest
 from unittest import mock
 
 import requests
+from click.shell_completion import ShellComplete
 from click.testing import CliRunner
 from requests.structures import CaseInsensitiveDict
 
 from qfieldcloud_sdk.cli import QFIELDCLOUD_DEFAULT_URL, cli
-from qfieldcloud_sdk.sdk import Client, Pagination, QfcException, QfcRequestException
+from qfieldcloud_sdk.sdk import (
+    Client,
+    JobTypes,
+    OrganizationMemberRole,
+    Pagination,
+    ProjectCollaboratorRole,
+    QfcException,
+    QfcRequestException,
+)
 
 
 class TestSDK(unittest.TestCase):
@@ -214,3 +223,102 @@ class TestCLI(unittest.TestCase):
         _, kwargs = client_cls.call_args
         self.assertIsNone(kwargs["connect_timeout"])
         self.assertIsNone(kwargs["read_timeout"])
+
+
+class TestCLIShellCompletion(unittest.TestCase):
+    def complete(self, args: list[str], incomplete: str):
+        """Returns the list of completion items for the given arguments and incomplete input."""
+        completer = ShellComplete(
+            cli, {}, "qfieldcloud-cli", "_QFIELDCLOUD_CLI_COMPLETE"
+        )
+        return completer.get_completions(args, incomplete)
+
+    def complete_values(self, args: list[str], incomplete: str):
+        """Returns a list of completion values for the given arguments and incomplete input."""
+        complete_values = []
+
+        for item in self.complete(args, incomplete):
+            complete_values.append(item.value)
+
+        return complete_values
+
+    def test_complete_commands(self):
+        self.assertEqual(
+            self.complete_values([], "members-"),
+            ["members-get", "members-add", "members-remove", "members-patch"],
+        )
+
+    def test_complete_options(self):
+        self.assertEqual(
+            self.complete_values(["job-trigger", "my_project_id", "package"], "--"),
+            ["--force", "--no-force", "--help"],
+        )
+
+    def test_complete_job_type(self):
+        self.assertEqual(
+            self.complete_values(["job-trigger", "my_project_id"], ""),
+            [job_type.value for job_type in JobTypes],
+        )
+        self.assertEqual(
+            self.complete_values(["list-jobs", "my_project_id", "--type"], "d"),
+            ["delta_apply"],
+        )
+
+    def test_complete_project_collaborator_role(self):
+        for command in ("collaborators-add", "collaborators-patch"):
+            with self.subTest(command=command):
+                self.assertEqual(
+                    self.complete_values([command, "my_project_id", "user"], ""),
+                    [role.value for role in ProjectCollaboratorRole],
+                )
+                self.assertEqual(
+                    self.complete_values([command, "my_project_id", "user"], "re"),
+                    ["reporter", "reader"],
+                )
+
+    def test_complete_organization_member_role(self):
+        for command in ("members-add", "members-patch"):
+            with self.subTest(command=command):
+                self.assertEqual(
+                    self.complete_values([command, "my_org", "user"], ""),
+                    [role.value for role in OrganizationMemberRole],
+                )
+
+    def test_complete_directories(self):
+        with self.subTest("Test download-files completes LOCAL_DIR as a directory"):
+            items = self.complete(["download-files", "my_project_id"], "some/pa")
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0].type, "dir")
+            self.assertEqual(items[0].value, "some/pa")
+
+        with self.subTest("Test package-download completes LOCAL_DIR as a directory"):
+            items = self.complete(["package-download", "my_project_id"], "some/pa")
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0].type, "dir")
+            self.assertEqual(items[0].value, "some/pa")
+
+        with self.subTest("Test upload-files completes LOCAL_DIR as a directory"):
+            items = self.complete(["upload-files", "my_project_id"], "some/pa")
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0].type, "dir")
+            self.assertEqual(items[0].value, "some/pa")
+
+        with self.subTest(
+            "Test get-project-seed-xlsform completes LOCAL_DIR as a directory"
+        ):
+            items = self.complete(
+                ["get-project-seed-xlsform", "my_project_id"], "some/pa"
+            )
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0].type, "dir")
+            self.assertEqual(items[0].value, "some/pa")
+
+        with self.subTest(
+            "Test get-project-seed-json2qgis completes LOCAL_DIR as a directory"
+        ):
+            items = self.complete(
+                ["get-project-seed-json2qgis", "my_project_id"], "some/pa"
+            )
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0].type, "dir")
+            self.assertEqual(items[0].value, "some/pa")
