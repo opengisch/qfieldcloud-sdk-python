@@ -1024,14 +1024,16 @@ class Client:
             )
 
             if upload_type == FileTransferType.PROJECT:
-                url = f"files/{project_id}/{remote_filename}"
+                url = f"files/{project_id}/{remote_filename.as_posix()}"
             elif upload_type == FileTransferType.PACKAGE:
                 if not job_id:
                     raise QfcException(
                         'When the upload type is "package", you must pass the "job_id" parameter.'
                     )
 
-                url = f"packages/{project_id}/{job_id}/files/{remote_filename}"
+                url = (
+                    f"packages/{project_id}/{job_id}/files/{remote_filename.as_posix()}"
+                )
             else:
                 raise NotImplementedError()
 
