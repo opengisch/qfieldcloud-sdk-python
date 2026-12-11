@@ -1,5 +1,7 @@
 import os
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import requests
@@ -10,6 +12,7 @@ from requests.structures import CaseInsensitiveDict
 from qfieldcloud_sdk.cli import QFIELDCLOUD_DEFAULT_URL, cli
 from qfieldcloud_sdk.sdk import (
     Client,
+    FileTransferType,
     JobTypes,
     OrganizationMemberRole,
     Pagination,
@@ -123,6 +126,30 @@ class TestSDK(unittest.TestCase):
             ):
                 with self.assertRaises(QfcRequestException):
                     self.client._request("POST", "files/some-project/some-file.gpkg")
+
+    def test_upload_file_accepts_str_remote_filename(self):
+        cases = [
+            (FileTransferType.PROJECT, "", "files/p1/dir/data.txt"),
+            (FileTransferType.PACKAGE, "j1", "packages/p1/j1/files/dir/data.txt"),
+        ]
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            local_filename = Path(tmp_dir, "data.txt")
+            local_filename.write_text("data")
+
+            for upload_type, job_id, expected_url in cases:
+                with self.subTest(upload_type=upload_type):
+                    with mock.patch.object(self.client, "_request") as request:
+                        self.client.upload_file(
+                            "p1",
+                            upload_type,
+                            local_filename,
+                            "dir/data.txt",
+                            show_progress=False,
+                            job_id=job_id,
+                        )
+
+                    self.assertEqual(request.call_args.args, ("POST", expected_url))
 
 
 class TestCLI(unittest.TestCase):
