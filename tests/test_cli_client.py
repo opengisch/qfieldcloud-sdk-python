@@ -1,5 +1,7 @@
 import os
+import tempfile
 import unittest
+from pathlib import Path, PureWindowsPath
 from unittest import mock
 
 import requests
@@ -10,6 +12,7 @@ from requests.structures import CaseInsensitiveDict
 from qfieldcloud_sdk.cli import QFIELDCLOUD_DEFAULT_URL, cli
 from qfieldcloud_sdk.sdk import (
     Client,
+    FileTransferType,
     JobTypes,
     OrganizationMemberRole,
     Pagination,
@@ -123,6 +126,37 @@ class TestSDK(unittest.TestCase):
             ):
                 with self.assertRaises(QfcRequestException):
                     self.client._request("POST", "files/some-project/some-file.gpkg")
+
+    def test_upload_files_passes_path_remote_filename(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            Path(tmp_dir, "dir").mkdir()
+            Path(tmp_dir, "dir", "data.txt").write_text("data")
+
+            with mock.patch.object(self.client, "upload_file") as upload_file:
+                self.client.upload_files(
+                    "p1",
+                    FileTransferType.PROJECT,
+                    tmp_dir,
+                    "*",
+                    throw_on_error=True,
+                    force=True,
+                )
+
+        remote_filename = upload_file.call_args.args[3]
+        self.assertIsInstance(remote_filename, Path)
+        self.assertEqual(remote_filename, Path("dir/data.txt"))
+
+    def test_list_local_files_uses_posix_names(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            Path(tmp_dir, "data.txt").write_text("data")
+
+            # simulate the relative path Windows would return
+            with mock.patch.object(
+                Path, "relative_to", return_value=PureWindowsPath("dir/data.txt")
+            ):
+                files = self.client.list_local_files(tmp_dir, "*")
+
+        self.assertEqual(files[0]["name"], "dir/data.txt")
 
 
 class TestCLI(unittest.TestCase):

@@ -935,7 +935,7 @@ class Client:
                     project_id,
                     upload_type,
                     local_filename,
-                    file["name"],
+                    Path(file["name"]),
                     show_progress,
                     job_id,
                 )
@@ -981,8 +981,8 @@ class Client:
             client.upload_file(
                 project_id="123e4567-e89b-12d3-a456-426614174000",
                 upload_type=FileTransferType.PROJECT,
-                local_filename="/home/ninjamaster/QField/cloud/Tree_Survey/trees.gpkg",
-                remote_filename="trees.gpkg",
+                local_filename=Path("/home/ninjamaster/QField/cloud/Tree_Survey/trees.gpkg"),
+                remote_filename=Path("trees.gpkg"),
                 show_progress=True
             )
             ```
@@ -1605,7 +1605,7 @@ class Client:
 
             files.append(
                 {
-                    "name": str(relative_name),
+                    "name": relative_name.as_posix(),
                     "absolute_filename": str(path),
                     "status": FileTransferStatus.PENDING,
                     "error": None,
