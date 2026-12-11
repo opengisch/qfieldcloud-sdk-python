@@ -1,7 +1,7 @@
 import os
 import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from unittest import mock
 
 import requests
@@ -150,6 +150,18 @@ class TestSDK(unittest.TestCase):
                         )
 
                     self.assertEqual(request.call_args.args, ("POST", expected_url))
+
+    def test_list_local_files_uses_posix_names(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            Path(tmp_dir, "data.txt").write_text("data")
+
+            # simulate the relative path Windows would return
+            with mock.patch.object(
+                Path, "relative_to", return_value=PureWindowsPath("dir/data.txt")
+            ):
+                files = self.client.list_local_files(tmp_dir, "*")
+
+        self.assertEqual(files[0]["name"], "dir/data.txt")
 
 
 class TestCLI(unittest.TestCase):
