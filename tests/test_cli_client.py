@@ -127,29 +127,24 @@ class TestSDK(unittest.TestCase):
                 with self.assertRaises(QfcRequestException):
                     self.client._request("POST", "files/some-project/some-file.gpkg")
 
-    def test_upload_file_accepts_str_remote_filename(self):
-        cases = [
-            (FileTransferType.PROJECT, "", "files/p1/dir/data.txt"),
-            (FileTransferType.PACKAGE, "j1", "packages/p1/j1/files/dir/data.txt"),
-        ]
-
+    def test_upload_files_passes_path_remote_filename(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
-            local_filename = Path(tmp_dir, "data.txt")
-            local_filename.write_text("data")
+            Path(tmp_dir, "dir").mkdir()
+            Path(tmp_dir, "dir", "data.txt").write_text("data")
 
-            for upload_type, job_id, expected_url in cases:
-                with self.subTest(upload_type=upload_type):
-                    with mock.patch.object(self.client, "_request") as request:
-                        self.client.upload_file(
-                            "p1",
-                            upload_type,
-                            local_filename,
-                            "dir/data.txt",
-                            show_progress=False,
-                            job_id=job_id,
-                        )
+            with mock.patch.object(self.client, "upload_file") as upload_file:
+                self.client.upload_files(
+                    "p1",
+                    FileTransferType.PROJECT,
+                    tmp_dir,
+                    "*",
+                    throw_on_error=True,
+                    force=True,
+                )
 
-                    self.assertEqual(request.call_args.args, ("POST", expected_url))
+        remote_filename = upload_file.call_args.args[3]
+        self.assertIsInstance(remote_filename, Path)
+        self.assertEqual(remote_filename, Path("dir/data.txt"))
 
     def test_list_local_files_uses_posix_names(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
