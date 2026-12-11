@@ -1603,7 +1603,7 @@ class Client:
 
             files.append(
                 {
-                    "name": str(relative_name),
+                    "name": relative_name.as_posix(),
                     "absolute_filename": str(path),
                     "status": FileTransferStatus.PENDING,
                     "error": None,
